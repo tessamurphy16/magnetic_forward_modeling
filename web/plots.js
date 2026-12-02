@@ -64,16 +64,25 @@ export function plotHeatmap(result, quantity) {
   }, config);
 }
 
-export function plotProfile(result) {
+export function plotProfile(result, index) {
   const { arrays, inputs } = result;
   return Plotly.react("profile", [{
     type: "scatter", mode: "lines", x: arrays.x, y: arrays.profile,
     line: { color: "#11735b", width: 2.4 },
     hovertemplate: "Distance %{x:.1f} m<br>ΔF %{y:.2f} nT<extra></extra>",
+  }, {
+    type: "scatter", mode: "markers", name: "Selected observation",
+    x: [arrays.x[index]], y: [arrays.profile[index]],
+    marker: { color: "#693d94", size: 9, line: { color: "#fff", width: 1.5 } },
+    hoverinfo: "skip",
   }], {
-    ...base, title: { text: "Exact total-field anomaly · " + inputs.height + " m above ground",
+    ...base, showlegend: false, title: { text: "Exact total-field anomaly · " + inputs.height + " m above ground",
       x: .04, font: { size: 14 } },
     xaxis: { ...axisStyle, title: "Distance along survey (m)" },
     yaxis: { ...axisStyle, title: "ΔF (nT)" },
   }, config);
+}
+
+export function markProfilePoint({ arrays }, index) {
+  return Plotly.restyle("profile", { x: [[arrays.x[index]]], y: [[arrays.profile[index]]] }, [1]);
 }

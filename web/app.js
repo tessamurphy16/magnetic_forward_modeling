@@ -1,12 +1,41 @@
-import { plotHeatmap, plotProfile } from "./plots.js";
+import { plotHeatmap, plotProfile, markProfilePoint } from "./plots.js";
+import { showOrientation, showSuperposition } from "./field-diagrams.js";
 
 const $ = id => document.getElementById(id);
-const sites = {
-  Golden: [39.7, -105],
-  Skagway: [59.45, -135.31],
-  Singapore: [1.35, 103.82],
-  Perth: [-31.95, 115.86],
-};
+const cities = [
+  ["Denver", 39.74, -104.99],
+  ["Anchorage", 61.22, -149.9],
+  ["New York", 40.71, -74.01],
+  ["Los Angeles", 34.05, -118.24],
+  ["Mexico City", 19.43, -99.13],
+  ["Vancouver", 49.28, -123.12],
+  ["London", 51.51, -.13],
+  ["Paris", 48.86, 2.35],
+  ["Rome", 41.9, 12.5],
+  ["Oslo", 59.91, 10.75],
+  ["Cairo", 30.04, 31.24],
+  ["Nairobi", -1.29, 36.82],
+  ["Cape Town", -33.92, 18.42],
+  ["Lagos", 6.52, 3.38],
+  ["Dubai", 25.2, 55.27],
+  ["New Delhi", 28.61, 77.21],
+  ["Singapore", 1.35, 103.82],
+  ["Tokyo", 35.68, 139.69],
+  ["Beijing", 39.9, 116.41],
+  ["Jakarta", -6.21, 106.85],
+  ["Sydney", -33.87, 151.21],
+  ["Perth", -31.95, 115.86],
+  ["Auckland", -36.85, 174.76],
+  ["São Paulo", -23.55, -46.63],
+  ["Buenos Aires", -34.6, -58.38],
+  ["Lima", -12.05, -77.04],
+  ["Santiago", -33.45, -70.67],
+  ["McMurdo Station", -77.85, 166.67],
+].map(([name, lat, lng]) => ({ name, lat, lng }));
+const sites = new Map([
+  ["Golden", [39.7, -105]], ["Skagway", [59.45, -135.31]],
+  ...cities.map(({ name, lat, lng }) => [name, [lat, lng]]),
+]);
 const spacings = [5, 6.25, 8, 10, 12.5, 16, 20, 25];
 const defaults = { azimuth: 0, susceptibility: .1, width: 80, thickness: 40,
   depth: 40, height: 10, spacing: 5 };
@@ -40,7 +69,7 @@ function modelInputs() {
 }
 
 function setupControls() {
-  for (const name of Object.keys(sites)) $("preset").add(new Option(name, name));
+  for (const name of sites.keys()) $("preset").add(new Option(name, name));
   for (const [id, label, min, max, step] of parameters) {
     const row = document.createElement("div");
     row.className = "parameter";
@@ -90,7 +119,11 @@ function updateMarker(center) {
   if (!globe || !validLocation()) return;
   const lat = $("latitude").valueAsNumber;
   const lng = $("longitude").valueAsNumber;
-  globe.pointsData([{ lat, lng }]);
+  const name = $("preset").value;
+  globe.pointsData([
+    ...cities.filter(city => city.lat !== lat || city.lng !== lng),
+    { lat, lng, name, selected: true },
+  ]);
   if (center) {
     globe.pointOfView({ lat, lng, altitude: 1.85 },
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 430);
@@ -100,10 +133,14 @@ function updateMarker(center) {
 function initializeGlobe() {
   try {
     globe = new Globe($("globe"), { animateIn: false })
-      .globeImageUrl(new URL("./vendor/earth.jpg", import.meta.url).href)
+      .globeImageUrl(new URL("./earth-boundaries.jpg", import.meta.url).href)
       .backgroundColor("#071d24")
       .atmosphereColor("#73cdd5").atmosphereAltitude(.12)
-      .pointColor(() => "#ffbf55").pointRadius(.95).pointAltitude(.025)
+      .pointColor(point => point.selected ? "#ffbf55" : "#a9f4f1")
+      .pointRadius(point => point.selected ? .95 : .68)
+      .pointAltitude(point => point.selected ? .025 : .012)
+      .pointLabel(point => point.name || "Selected location")
+      .onPointClick(({ name, lat, lng }) => { if (name) setLocation(lat, lng, name); })
       .pointsTransitionDuration(0)
       .onGlobeClick(({ lat, lng }) => setLocation(
         Number(lat.toFixed(5)), Number(lng.toFixed(5))));
@@ -157,66 +194,13 @@ function showField(metadata) {
   ["survey-x", "strike-s", "down-z"].forEach((id, index) => {
     $(id).textContent = metadata ? format(metadata.background[index]) + " nT" : "—";
   });
-  drawCompass();
+  showOrientation(metadata, $("azimuth").validity.valid ? $("azimuth").valueAsNumber : NaN);
 }
 
-function drawCompass() {
-  const canvas = $("compass");
-  const ctx = canvas.getContext("2d");
-  const [x, y, r] = [canvas.width / 2, canvas.height / 2, 78];
-  const bearing = degrees => degrees * Math.PI / 180 - Math.PI / 2;
-  const azimuth = $("azimuth").valueAsNumber;
-  const declination = lastField?.field.declination_deg;
-  const relative = Number.isFinite(declination) && Number.isFinite(azimuth) ?
-    ((azimuth - declination + 540) % 360) - 180 : null;
-  $("relative-heading").textContent = relative === null ? "—" :
-    format(Math.abs(relative), 1) + "°" + (relative > 0 ? " CW" : relative < 0 ? " CCW" : "");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 2 * Math.PI);
-  ctx.fillStyle = "#f3f8f5";
-  ctx.fill();
-  ctx.strokeStyle = "#c7dbd1";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.font = "bold 18px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#4f665e";
-  for (const [letter, angle] of [["N", 0], ["E", 90], ["S", 180], ["W", 270]]) {
-    ctx.fillText(letter, x + (r + 14) * Math.cos(bearing(angle)),
-      y + (r + 14) * Math.sin(bearing(angle)) + 6);
-  }
-  if (relative !== null && relative !== 0) {
-    ctx.beginPath();
-    ctx.arc(x, y, 24, bearing(declination), bearing(declination + relative), relative < 0);
-    ctx.strokeStyle = "#527067";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  }
-  function needle(angle, distance, color) {
-    if (!Number.isFinite(angle)) return;
-    const a = bearing(angle);
-    const tipX = x + distance * Math.cos(a), tipY = y + distance * Math.sin(a);
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    for (const offset of [-.48, .48]) {
-      ctx.lineTo(tipX - 13 * Math.cos(a + offset), tipY - 13 * Math.sin(a + offset));
-    }
-    ctx.closePath();
-    ctx.fill();
-  }
-  needle(0, 73, "#8a9d97");
-  needle(declination, 61, "#b94e26");
-  needle(azimuth, 48, "#11664f");
-  canvas.setAttribute("aria-label", "Survey compass. Relative heading from magnetic north: " +
-    $("relative-heading").textContent);
+function refreshStaleResult() {
+  const current = modelInputs();
+  $("stale-result").hidden = !lastResult ||
+    Object.entries(lastResult.inputs).every(([key, value]) => current[key] === value);
 }
 
 function queueField() {
@@ -229,6 +213,7 @@ function queueField() {
 function edited(fieldChanged = false) {
   revision++;
   refreshGridNote();
+  refreshStaleResult();
   if (fieldChanged) {
     lastField = null;
     showField(null);
@@ -279,7 +264,17 @@ async function finishRun(message) {
     $("empty-result").hidden = true;
     $("plots").hidden = false;
     diagnostics(lastResult);
-    await Promise.all([plotHeatmap(lastResult, $("heatmap-type").value), plotProfile(lastResult)]);
+    refreshStaleResult();
+    const values = message.arrays.profile;
+    const peak = values.reduce((best, value, index) =>
+      Math.abs(value) > Math.abs(values[best]) ? index : best, 0);
+    const position = $("profile-position");
+    position.disabled = true;
+    position.max = values.length - 1;
+    position.value = peak;
+    showSuperposition(lastResult, peak);
+    await Promise.all([plotHeatmap(lastResult, $("heatmap-type").value), plotProfile(lastResult, peak)]);
+    position.disabled = false;
     if (completed.revision === revision) {
       lastField = message.metadata;
       showField(lastField);
@@ -293,7 +288,7 @@ async function finishRun(message) {
     busy = false;
     $("run").disabled = !ready;
     $("results-title").closest("section").setAttribute("aria-busy", "false");
-    if (completed.revision !== revision) queueField();
+    if (!lastField || completed.revision !== revision) queueField();
   }
 }
 
@@ -378,20 +373,25 @@ function reset() {
   }
   $("heatmap-type").value = "vertical";
   if (lastResult) void plotHeatmap(lastResult, "vertical");
-  setLocation(...sites.Golden, "Golden", true);
+  setLocation(...sites.get("Golden"), "Golden", true);
   if (!ready && !busy && !$("retry").hidden) startWorker();
 }
 
 setupControls();
 $("model-form").addEventListener("submit", run);
 $("reset").addEventListener("click", reset);
+$("profile-position").addEventListener("input", event => {
+  const index = event.target.valueAsNumber;
+  showSuperposition(lastResult, index);
+  void markProfilePoint(lastResult, index);
+});
 $("retry").addEventListener("click", startWorker);
 $("heatmap-type").addEventListener("change", () => {
   if (lastResult) void plotHeatmap(lastResult, $("heatmap-type").value);
 });
 $("preset").addEventListener("change", () => {
   const name = $("preset").value;
-  if (name) setLocation(...sites[name], name, true);
+  if (name) setLocation(...sites.get(name), name, true);
 });
 for (const id of ["latitude", "longitude"]) {
   $(id).addEventListener("input", () => {

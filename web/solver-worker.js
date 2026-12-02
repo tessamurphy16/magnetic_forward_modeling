@@ -57,7 +57,7 @@ self.onmessage = ({ data: { type, id, inputs } }) => {
     const payload = py.globals.get("web_arrays");
     const arrays = {};
     try {
-      for (const key of ["x", "z", "profile", "vertical", "total"]) {
+      for (const key of ["x", "z", "profile", "profile_vector_anomaly_nt", "vertical", "total"]) {
         const array = payload.get(key);
         try {
           const buffer = array.getBuffer("f64");

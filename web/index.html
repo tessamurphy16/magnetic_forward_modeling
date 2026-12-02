@@ -32,7 +32,7 @@
         <div class="location-body">
           <div class="globe-panel">
             <div id="globe" aria-label="Earth globe. Drag to rotate, scroll to zoom, click to choose a location."></div>
-            <div class="globe-note" id="globe-note">Drag to rotate · Scroll to zoom · Click to select</div>
+            <div class="globe-note" id="globe-note">Drag to rotate · Scroll to zoom · Click a city or the globe</div>
           </div>
           <div class="location-controls">
             <label for="preset">Location preset</label>
@@ -63,19 +63,29 @@
           <input id="azimuth-slider" aria-label="Survey azimuth slider" type="range" min="0" max="360" step="1">
           <input id="azimuth" type="number" min="0" max="360" step="any" required>
         </div>
-        <div class="compass-body">
-          <canvas id="compass" width="320" height="208" role="img" aria-label="Compass showing geographic north, magnetic north and survey direction"></canvas>
-          <dl class="compass-legend">
-            <div><dt><i class="key geographic"></i> Geographic north</dt></div>
-            <div><dt><i class="key magnetic"></i> Magnetic north</dt></div>
-            <div><dt><i class="key survey"></i> Survey direction</dt></div>
-            <div><dt>Relative heading</dt><dd id="relative-heading">—</dd></div>
-          </dl>
+        <div class="field-diagrams">
+          <figure>
+            <figcaption>Plan view</figcaption>
+            <svg id="compass" viewBox="0 0 180 156" role="img" aria-label="Geographic plan view"></svg>
+            <dl class="diagram-readings">
+              <div><dt><i class="key magnetic"></i> Declination D</dt><dd id="bearing-d">—</dd></div>
+              <div><dt><i class="key survey"></i> Survey azimuth A</dt><dd id="bearing-a">—</dd></div>
+              <div><dt title="Signed shortest angle from the survey direction to the horizontal inducing field">Relative angle D − A</dt><dd id="relative-heading">—</dd></div>
+            </dl>
+          </figure>
+          <figure>
+            <figcaption>Vertical survey cross-section<br>+x along survey · +z down</figcaption>
+            <svg id="section-field" viewBox="0 0 180 156" role="img" aria-label="Inducing field projected into the survey plane"></svg>
+            <dl class="diagram-readings">
+              <div><dt>Geographic inclination I</dt><dd id="true-inclination">—</dd></div>
+              <div><dt><i class="key magnetic"></i> Survey-plane angle</dt><dd id="projected-inclination">—</dd></div>
+            </dl>
+          </figure>
         </div>
         <dl class="field-grid rotated">
-          <div><dt>Survey x</dt><dd id="survey-x">—</dd></div>
-          <div><dt>Strike s</dt><dd id="strike-s">—</dd></div>
-          <div><dt>Down z</dt><dd id="down-z">—</dd></div>
+          <div><dt>B₀x · Survey</dt><dd id="survey-x">—</dd></div>
+          <div><dt>B₀s · Strike</dt><dd id="strike-s">—</dd></div>
+          <div><dt>B₀z · Down</dt><dd id="down-z">—</dd></div>
         </dl>
         <p class="help">The body extends infinitely perpendicular to the survey. Azimuth changes its orientation relative to the field.</p>
       </section>
@@ -101,9 +111,38 @@
         <div id="empty-result" class="empty-plot">
           <div><strong>No simulation yet</strong><p>Run the model to see the cross-section and survey profile.</p></div>
         </div>
+        <p id="stale-result" class="stale-result" role="status" hidden>Stale results. Run again to apply the current inputs.</p>
         <div id="plots" hidden>
           <div id="heatmap" class="plot heatmap" role="region" aria-label="Magnetic anomaly cross-section"></div>
           <div id="profile" class="plot profile" role="region" aria-label="Exact total-field anomaly profile"></div>
+          <section class="superposition" aria-labelledby="vector-title">
+            <h3 id="vector-title">Field superposition at the observation point</h3>
+            <label for="profile-position">Position along survey <output id="observation-distance" for="profile-position">—</output></label>
+            <input id="profile-position" type="range" min="0" step="1" value="0">
+            <div class="vector-layout">
+              <figure>
+                <figcaption>Survey-plane projection (x, z) · shared scale</figcaption>
+                <svg id="vector-sum" viewBox="0 0 280 156" role="img" aria-label="Head-to-tail projection of B₀ plus ΔB"></svg>
+              </figure>
+              <div class="vector-values">
+                <table>
+                  <caption>Field components and 3D magnitudes (nT)</caption>
+                  <thead><tr><th scope="col">Field</th><th scope="col">x</th><th scope="col">s</th><th scope="col">z</th><th scope="col">Magnitude</th></tr></thead>
+                  <tbody id="vector-values"></tbody>
+                </table>
+                <p class="help">3D angle between B₀ and ΔB <strong id="vector-angle">—</strong></p>
+                <p class="anomaly-value">Exact ΔF <strong id="observation-anomaly">—</strong></p>
+              </div>
+            </div>
+            <details>
+              <summary>Magnify ΔB at the tip of B₀</summary>
+              <figure>
+                <figcaption id="inset-caption">Survey-plane projection (x, z)</figcaption>
+                <svg id="vector-inset" viewBox="0 0 280 132" role="img" aria-label="Magnified projection of the anomalous field"></svg>
+              </figure>
+            </details>
+            <p class="help">B₀ is the Earth’s background field and induces the anomaly ΔB. The measured anomaly is ΔF = |B₀ + ΔB| − |B₀|. Its sign depends on the magnitude and direction of ΔB relative to B₀.</p>
+          </section>
           <details open>
             <summary>Solver diagnostics and timings</summary>
             <dl class="diagnostics" id="diagnostics"></dl>
@@ -111,7 +150,7 @@
         </div>
       </section>
     </div>
-    <footer>Local main field and induced magnetization · NASA Blue Marble Earth imagery</footer>
+    <footer>Local main field and induced magnetization · NASA Blue Marble imagery · Natural Earth 1:50m boundaries</footer>
   </main>
   <noscript>This application requires JavaScript to display the globe and run the Python model.</noscript>
 </body>

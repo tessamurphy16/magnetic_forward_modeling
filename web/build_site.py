@@ -26,8 +26,6 @@ ASSETS = {
                     "3b5bfa647663072df455e4e993082f89fc8a06859d59de5bc13ebf534ac3b0b2"),
     "plotly.js": (f"{JSDELIVR}/plotly.js-dist-min@2.35.2/plotly.min.js",
                   "6d21266ce1bd7d9e5ab4e115989c70c20de0382fd973a8f26ab58619eba4d603"),
-    "earth.jpg": (f"{JSDELIVR}/three-globe@2.44.0/example/img/earth-blue-marble.jpg",
-                  "228deba2e4b600146bdcb6cfa359b8ead6aacc2b1c13550a29cd82824cfa1c01"),
     "ppigrf-2.1.0-py3-none-any.whl": (
         "https://files.pythonhosted.org/packages/c5/c8/7c561c46a39ac4a21c0cf2c104bf81f76ef2183fa69c0c2bb7c583d52f69/ppigrf-2.1.0-py3-none-any.whl",
         "50ff8968380a90c50cc6085122ac4673b0890939e37efa375f24d5bee7b1e1d6",
@@ -77,7 +75,10 @@ def build(output):
         for job in jobs:
             job.result()
 
-    for name in ("index.html", "styles.css", "app.js", "plots.js", "solver-worker.js", "browser_model.py"):
+    for name in (
+        "index.html", "styles.css", "app.js", "plots.js", "field-diagrams.js",
+        "solver-worker.js", "browser_model.py", "earth-boundaries.jpg",
+    ):
         shutil.copy2(WEB / name, output / name)
     shutil.copytree(REPO / "magnetic_model", output / "magnetic_model",
                     dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))

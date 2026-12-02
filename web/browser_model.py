@@ -52,11 +52,13 @@ def simulation_result(inputs):
     result = simulate(body, **_elements(field, inputs), grid=grid,
                       observation_height_m=inputs["height"])
     metadata = _field_metadata(field, inputs, elapsed)
-    metadata.update(diagnostics=asdict(result.diagnostics), shape=list(result.potential_a.shape))
+    metadata.update(background=result.background_nt.tolist(), diagnostics=asdict(result.diagnostics), shape=list(result.potential_a.shape))
     return metadata, {
         "x": result.x_m,
         "z": result.z_m,
         "profile": result.profile_total_anomaly_nt,
+        # One consecutive (x, strike, z) triplet in nT per profile sample.
+        "profile_vector_anomaly_nt": result.profile_vector_anomaly_nt.ravel(),
         "vertical": np.ascontiguousarray(result.anomaly_nt[..., 2]).ravel(),
         "total": total_field_anomaly_nt(result.anomaly_nt, result.background_nt).ravel(),
     }
