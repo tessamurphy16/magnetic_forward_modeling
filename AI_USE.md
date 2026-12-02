@@ -11,3 +11,5 @@ OpenAI Codex assisted with the IGRF-14 wrapper, geographic solver integration, t
 OpenAI Codex assisted with the static dashboard, Web Worker adapter, build script, and Chromium smoke test. Browser results were compared against the native Python model, and both existing notebooks were rerun.
 
 OpenAI Codex assisted with the GitHub Pages workflow and its launch documentation. The staged site was tested under the repository URL prefix in Chromium.
+
+OpenAI Codex assisted with the browser orientation and superposition diagrams, city markers, bundled globe texture, and corresponding Chromium checks. The browser adapter and worker now expose the existing profile vectors.

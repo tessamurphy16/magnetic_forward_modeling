@@ -53,13 +53,32 @@ dd { margin: 2px 0 0; font-size: 13px; font-weight: 680; font-variant-numeric: t
 .azimuth-control, .parameter { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 68px; gap: 3px 10px; }
 .azimuth-control label, .parameter label { grid-column: 1 / -1; }
 input[type="range"] { min-width: 0; width: 100%; margin: 0; accent-color: var(--green); cursor: pointer; }
-.compass-body { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(110px, .85fr); gap: 8px; align-items: center; margin: 7px 0 0; }
-#compass { width: 100%; max-width: 178px; height: auto; justify-self: center; }
-.compass-legend { display: grid; gap: 6px; }
-.key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
-.geographic { background: #8a9d97; }
-.magnetic { background: #b94e26; }
-.survey { background: #11664f; }
+.field-diagrams, .vector-layout { display: grid; gap: 10px; align-items: start; }
+.field-diagrams { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+figure { margin: 0; min-width: 0; }
+figcaption, .vector-values caption { font-size: 11px; font-weight: 700; color: var(--muted); }
+.field-diagrams figcaption { min-height: 2.6em; text-align: center; }
+.field-diagrams svg, .superposition svg { display: block; width: 100%; margin-inline: auto; }
+.field-diagrams svg { max-width: 180px; }
+.superposition svg { max-width: 280px; }
+.field-diagrams svg text, .superposition svg text { fill: var(--muted); font: 600 12px system-ui, sans-serif; }
+.diagram-circle { fill: #f3f8f5; stroke: #c7dbd1; }
+.diagram-arrow, .diagram-axis, .angle-arc { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.diagram-axis { stroke: #8a9d97; stroke-width: 1.3; }
+.angle-arc { stroke: #527067; stroke-width: 1.5; }
+.diagram-arrow { stroke-width: 2.6; }
+.magnetic, .field-background { --vector-color: #b94e26; }
+.survey, .field-survey { --vector-color: #11664f; }
+.field-anomaly { --vector-color: #693d94; }
+.field-total { --vector-color: #245582; }
+.diagram-arrow { stroke: var(--vector-color, #8a9d97); }
+.diagram-arrow.field-total { stroke-width: 4.8; }
+.diagram-arrow.diagram-axis { stroke-width: 1.3; }
+.vector-origin { fill: var(--vector-color); }
+.key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; background: var(--vector-color); }
+.diagram-readings { display: grid; gap: 5px; }
+.diagram-readings > div { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 5px; }
+.diagram-readings dd { font-size: 12px; }
 .rotated { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .orientation .help { margin-top: 10px; font-size: 12px; }
 .parameter { margin: 0 0 9px; }
@@ -82,6 +101,20 @@ input[type="range"] { min-width: 0; width: 100%; margin: 0; accent-color: var(--
 .plot { width: 100%; min-width: 0; }
 .heatmap { height: 435px; }
 .profile { height: 270px; }
+.stale-result { margin-bottom: 9px; padding: 8px 10px; border-radius: 7px; color: #784214; background: #fff2df; font-size: 13px; }
+.superposition { padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: #f8fbf9; }
+.superposition h3 { margin: 0 0 8px; font-size: 15px; }
+.superposition output { margin-left: 5px; color: var(--green); font-variant-numeric: tabular-nums; }
+.vector-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); margin-top: 10px; }
+.vector-layout figcaption, #inset-caption { text-align: center; }
+.vector-values table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.vector-values caption { text-align: left; margin-bottom: 4px; }
+.vector-values th, .vector-values td { padding: 4px 2px; text-align: right; border-bottom: 1px solid var(--border); }
+.vector-values tbody th { text-align: left; white-space: nowrap; }
+.superposition .help, .anomaly-value { margin-top: 7px; font-size: 12px; }
+.anomaly-value { color: #523075; }
+.superposition details figure { margin-top: 8px; }
+@media (max-width: 1050px) { .vector-layout { grid-template-columns: 1fr; } }
 details { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 11px; }
 summary { cursor: pointer; font-size: 13px; font-weight: 650; }
 .diagnostics { display: grid; grid-template-columns: repeat(auto-fit, minmax(133px, 1fr)); gap: 9px; padding-top: 12px; }

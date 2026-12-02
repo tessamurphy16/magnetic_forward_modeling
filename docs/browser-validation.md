@@ -1,6 +1,6 @@
 # Browser validation
 
-The static build contains Globe.gl 2.44.0 (MIT), Plotly.js 2.35.2 (MIT), the NASA Blue Marble Earth texture distributed in the three-globe 2.44.0 examples, and Pyodide 0.27.7 (MPL-2.0). The runtime supplies NumPy 2.0.2, SciPy 1.14.1, and pandas 2.2.3. The browser loads the ppigrf 2.1.0 wheel and the shared Python package with its local IGRF-14 coefficients. The build verifies asset hashes and stages available license notices. [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble/) · [Globe.gl](https://github.com/vasturiano/globe.gl) · [Plotly.js](https://github.com/plotly/plotly.js) · [Pyodide](https://pyodide.org/en/0.27.7/)
+The static build contains Globe.gl 2.44.0 (MIT), Plotly.js 2.35.2 (MIT), a bundled Earth texture, and Pyodide 0.27.7 (MPL-2.0). The runtime supplies NumPy 2.0.2, SciPy 1.14.1, and pandas 2.2.3. The browser loads the ppigrf 2.1.0 wheel and the shared Python package with its local IGRF-14 coefficients. The build verifies downloaded asset hashes and stages available license notices. The 4096 × 2048 texture composites public-domain Natural Earth 1:50m boundaries (World Atlas 2.0.2, `countries-50m.json`) onto the NASA Blue Marble image from the three-globe 2.44.0 examples. [World Atlas](https://github.com/topojson/world-atlas/tree/v2.0.2) · [Natural Earth terms of use](https://www.naturalearthdata.com/about/terms-of-use/) [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble/) · [Globe.gl](https://github.com/vasturiano/globe.gl) · [Plotly.js](https://github.com/plotly/plotly.js) · [Pyodide](https://pyodide.org/en/0.27.7/)
 
 ## Model controls and limits
 
@@ -23,7 +23,7 @@ Initialization starts when the worker script executes and includes WASM setup, p
 
 For identical native Python inputs, the maximum absolute browser differences were 4.42 × 10⁻¹² nT for the profile, 6.82 × 10⁻¹² nT for the vertical heatmap, and 6.76 × 10⁻¹² nT for the exact total-field heatmap. The default solve had a relative L² residual of 1.29 × 10⁻¹⁴ and a maximum flux divergence of 9.82 × 10⁻¹² nT/m.
 
-The smoke test checks globe selection, presets, manual coordinates, azimuth, grid validation, dimension changes, a zero-susceptibility profile, reset, narrow-width layout, and runtime recovery. Singapore's peak profile magnitude changed from 321.10 nT at 0° to 16.07 nT at 90°. Only same-origin assets were requested in the successful run. Both Jupyter notebooks reran, and all 27 native tests passed.
+The smoke test checks globe selection, presets, manual coordinates, azimuth, grid validation, dimension changes, a zero-susceptibility profile, reset, narrow-width layout, and runtime recovery. It also checks city pin selection, upward and backward inducing-field projections, stale results, peak initialization, and the selected profile sample's vectors and exact anomaly against native Python. Singapore's peak profile magnitude changed from 321.10 nT at 0° to 16.07 nT at 90°. Only same-origin assets were requested in the successful run. Both Jupyter notebooks reran, and all 27 native tests passed.
 
 ## Rerun the Chromium test
 

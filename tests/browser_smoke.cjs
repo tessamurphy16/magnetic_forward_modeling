@@ -10,6 +10,7 @@ const native = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", [
   "r = simulate_at_location(OreBody(80, 40, 40, .1), latitude_deg=39.7, longitude_deg=-105,",
   "                         azimuth_deg=0, grid=Grid(5, 320, 160, 160), observation_height_m=10)",
   "print(json.dumps(dict(profile=r.profile_total_anomaly_nt.tolist(),",
+  "    background=r.background_nt.tolist(), vector=r.profile_vector_anomaly_nt.tolist(),",
   "    vertical=r.anomaly_nt[..., 2].ravel().tolist(),",
   "    total=total_field_anomaly_nt(r.anomaly_nt, r.background_nt).ravel().tolist())))",
 ].join("\n")], { maxBuffer: 16 * 1024 * 1024 }));
@@ -38,6 +39,9 @@ async function checkPage(browser) {
   await page.waitForFunction(() => document.querySelector("#total-field").textContent.includes("51,061.3"), null, { timeout: 120000 });
   assert.equal(await page.locator("#globe canvas").count(), 1);
   assert.equal(await page.locator("#empty-result").isVisible(), true);
+  assert.equal(await page.locator("#bearing-a").textContent(), "0.0°");
+  const projectedAngle = () => page.locator("#projected-inclination").textContent();
+  assert.ok(parseFloat(await projectedAngle()) > 0);
   const timings = [];
 
   async function run() {
@@ -62,6 +66,35 @@ async function checkPage(browser) {
 
   const defaultProfile = await run();
   timings.push(await diagnostics());
+  const position = page.locator("#profile-position");
+  const peakIndex = defaultProfile.reduce((best, value, index) =>
+    Math.abs(value) > Math.abs(defaultProfile[best]) ? index : best, 0);
+  assert.equal(Number(await position.inputValue()), peakIndex);
+  async function checkObservation(index) {
+    const shown = parseFloat(await page.locator("#observation-anomaly").textContent());
+    assert.ok(Math.abs(shown - native.profile[index]) < 1e-8);
+    const values = await page.locator("#vector-values td").allTextContents();
+    const bg = native.background;
+    const delta = native.vector[index];
+    const total = bg.map((value, i) => value + delta[i]);
+    const expected = [bg, delta, total].flatMap(vector => [...vector, Math.hypot(...vector)]);
+    values.forEach((value, i) => assert.ok(Math.abs(Number(value.replaceAll(",", "")) - expected[i]) <= .051));
+    const selected = await page.locator("#profile").evaluate(el => el.data[1].y[0]);
+    assert.equal(selected, defaultProfile[index]);
+  }
+  await checkObservation(peakIndex);
+  await position.fill(String(peakIndex + 5));
+  await checkObservation(peakIndex + 5);
+  await page.locator(".superposition summary").click();
+  assert.match(await page.locator("#inset-caption").textContent(), /× the shared scale/);
+  assert.equal(await page.locator("#stale-result").isVisible(), false);
+  await page.locator("#azimuth").fill("180");
+  await page.waitForFunction(() => parseFloat(document.querySelector("#projected-inclination").textContent) > 90);
+  assert.ok(parseFloat(await page.locator("#relative-heading").textContent()) < 0);
+  assert.equal(await page.locator("#stale-result").isVisible(), true);
+  assert.deepEqual(await page.locator("#profile").evaluate(el => Array.from(el.data[0].y)), defaultProfile);
+  await page.locator("#azimuth").fill("0");
+  await page.waitForFunction(() => document.querySelector("#stale-result").hidden);
   assert.equal(timings[0].Grid, "320 × 320 cells");
   const profileDifference = await maxDifference("profile", native.profile);
   const verticalDifference = await maxDifference("heatmap", native.vertical, true);
@@ -85,6 +118,7 @@ async function checkPage(browser) {
     ["Singapore", "42,089.5"]]) {
     await page.locator("#preset").selectOption(name);
     await page.waitForFunction(intensity => document.querySelector("#total-field").textContent.includes(intensity), intensity);
+    if (name === "Perth") assert.ok(parseFloat(await projectedAngle()) < 0);
   }
   const singaporeNorth = await run();
   assert.notDeepEqual(singaporeNorth, defaultProfile);
@@ -97,6 +131,8 @@ async function checkPage(browser) {
   await page.locator("#susceptibility-slider").fill("0");
   assert.equal(await page.locator("#susceptibility").inputValue(), "0");
   assert.equal(peak(await run()), 0);
+  assert.equal(await page.locator("#observation-anomaly").textContent(), "0 nT");
+  assert.match(await page.locator("#vector-angle").textContent(), /zero ΔB/);
   await page.locator("#susceptibility").fill(".1");
   await page.locator("#width").fill("120");
   await page.locator("#thickness").fill("60");
@@ -135,6 +171,33 @@ async function checkPage(browser) {
   await page.mouse.click(pointer.x, pointer.y);
   await page.waitForFunction(() => document.querySelector("#preset").value === "" &&
     document.querySelector("#latitude").value !== "39.7");
+
+  // Center on London, then clear the selection without moving the camera.
+  await page.locator("#preset").selectOption("London");
+  await page.waitForTimeout(600);
+  await page.locator("#latitude").evaluate(el => {
+    el.value = "40";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const londonView = await globe.boundingBox();
+  await page.mouse.move(londonView.x + londonView.width / 2, londonView.y + londonView.height / 2);
+  await page.waitForFunction(() => [...document.querySelectorAll("#globe div")]
+    .some(el => el.textContent === "London" && el.checkVisibility()));
+  await page.mouse.click(londonView.x + londonView.width / 2, londonView.y + londonView.height / 2);
+  await page.waitForFunction(() => document.querySelector("#preset").value === "London" &&
+    document.querySelector("#latitude").value === "51.51" &&
+    document.querySelector("#east").textContent.endsWith(" nT"));
+  assert.equal(await page.locator("#longitude").inputValue(), "-0.13");
+  assert.equal(await page.locator("#preset option[value='McMurdo Station']").count(), 1);
+
+  // A nearly pure strike field has no meaningful direction in the survey plane.
+  const projection = await page.evaluate(async () => {
+    const { showOrientation } = await import(new URL("field-diagrams.js", location.href));
+    showOrientation({ field: { declination_deg: 90, inclination_deg: 0, total_nt: 50000 },
+      background: [3e-12, 50000, 0] }, 0);
+    return document.querySelector("#projected-inclination").textContent;
+  });
+  assert.match(projection, /near-zero projection/);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
